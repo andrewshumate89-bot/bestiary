@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aetheria Bestiary Vault (Initiative Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Metamorphous&family=Plus+Jakarta+Sans:wght@400;700;800&family=Crimson+Pro:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&display=swap');
+        
+        :root { --bg-dark: #020617; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-dark); color: #f8fafc; overflow: hidden; }
+        .font-metamorphous { font-family: 'Metamorphous', serif; }
+        .font-serif-stat { font-family: 'Crimson Pro', serif; }
+
+        .parchment {
+            background-color: #fdf1dc;
+            background-image: url("https://www.transparenttextures.com/patterns/paper-fibers.png");
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 100px rgba(139, 69, 19, 0.1);
+            color: #1e293b;
+            border-top: 10px solid #7f1d1d;
+            border-bottom: 10px solid #7f1d1d;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #1e293b33; border-radius: 10px; }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(12px);
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .stat-divider { border-bottom: 2px solid #7f1d1d; margin: 8px 0; opacity: 0.3; }
+        .detail-line { font-size: 1rem; color: #7f1d1d; font-weight: 700; margin-bottom: 2px; }
+        .detail-line span { color: #1e293b; font-weight: 400; }
+        .trait-block { margin-bottom: 0.75rem; line-height: 1.4; }
+        .trait-name { font-weight: 900; font-style: italic; color: #1e293b; margin-right: 4px; }
+        
+        .section-header { 
+            font-family: 'Metamorphous', serif; 
+            font-size: 1.4rem; 
+            color: #7f1d1d; 
+            border-bottom: 1px solid #7f1d1d; 
+            margin-top: 1rem; 
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        input[type="text"], input[type="number"], textarea, input[type="url"] {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            color: #f1f5f9;
+            padding: 0.6rem;
+            border-radius: 0.5rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .initiative-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-left: 4px solid #475569;
+            transition: all 0.2s;
+        }
+        .initiative-card.active-turn {
+            border-left-color: #22d3ee;
+            background: rgba(34, 211, 238, 0.1);
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+        }
+        .initiative-card.is-player {
+            border-left-color: #fbbf24;
+        }
+    </style>
+</head>
+<body class="flex h-screen">
+
+    <!-- SIDEBAR -->
+    <aside class="w-72 border-r border-white/5 bg-slate-900/50 flex flex-col">
+        <div class="p-6 flex justify-between items-center border-b border-white/5">
+            <span class="font-metamorphous text-xl text-cyan-400 tracking-tighter uppercase">Vault</span>
+            <button onclick="toggleSettings(true)" class="text-slate-500 hover:text-cyan-400 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+        </div>
+        <div class="p-4 space-y-2">
+            <button onclick="toggleImport(true)" class="w-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 p-4 rounded-xl flex items-center justify-center gap-2 text-xs font-bold uppercase transition-all">
+                + Ingest New Data
+            </button>
+        </div>
+        <nav id="monster-list" class="flex-1 overflow-y-auto px-4 space-y-2 custom-scrollbar pb-6"></nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        <header id="main-header" class="p-4 flex justify-between items-center bg-slate-950 border-b border-white/5 hidden">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleInitiativePanel()" class="bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black px-6 py-2 rounded-lg text-xs uppercase tracking-widest flex items-center gap-2 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/></svg>
+                    Combat Mode
+                </button>
+                <div id="loot-link-container"></div>
+                <button onclick="openEditor()" class="text-xs font-bold text-slate-400 hover:text-cyan-400 uppercase tracking-widest border border-white/10 px-4 py-2 rounded-lg transition-all hover:bg-white/5">Modify Record</button>
+            </div>
+            <div class="text-right">
+                <h2 id="current-name" class="font-metamorphous text-cyan-400 text-lg leading-tight uppercase tracking-widest"></h2>
+                <span id="current-cr" class="text-[10px] font-bold text-slate-500 uppercase"></span>
+            </div>
+        </header>
+
+        <div id="content-area" class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+            <div id="stat-block-container" class="max-w-2xl mx-auto"></div>
+        </div>
+
+        <!-- INITIATIVE PANEL -->
+        <div id="init-panel" class="absolute top-0 right-0 w-[400px] h-full bg-slate-950/95 border-l border-white/10 transform translate-x-full transition-transform duration-300 z-50 flex flex-col shadow-2xl">
+            <div class="p-6 border-b border-white/5 bg-slate-900/50">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-metamorphous text-cyan-400 text-xl tracking-tighter uppercase">Encounter Manager</h3>
+                    <button onclick="toggleInitiativePanel()" class="text-slate-500 hover:text-white text-2xl">&times;</button>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <button onclick="addToInitiative('creature')" class="bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black uppercase py-3 rounded-lg border border-white/5">+ Monster</button>
+                    <button onclick="addToInitiative('player')" class="bg-amber-900/20 hover:bg-amber-900/40 text-amber-500 text-[10px] font-black uppercase py-3 rounded-lg border border-amber-900/30">+ Player</button>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="rollAllInitiative()" class="flex-1 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black text-[10px] uppercase py-2 rounded-lg transition-all">Roll All (D20)</button>
+                    <button onclick="clearInitiative()" class="px-4 bg-red-900/20 hover:bg-red-900/40 text-red-500 text-[10px] font-black uppercase rounded-lg border border-red-900/30">Clear</button>
+                </div>
+            </div>
+
+            <div id="init-list" class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+                <!-- Initiative Cards -->
+            </div>
+
+            <div class="p-6 border-t border-white/5 bg-slate-900/50 flex justify-between items-center">
+                <button onclick="nextTurn()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-black text-xs uppercase py-4 rounded-xl border border-white/10 tracking-widest">Next Turn</button>
+            </div>
+        </div>
+
+        <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-slate-600">
+            <p class="font-metamorphous text-xl mb-2 opacity-30 italic tracking-widest uppercase text-center">The Archive is Quiet</p>
+            <p class="text-xs font-bold opacity-20 uppercase">Paste a creature stat block to begin</p>
+        </div>
+    </main>
+
+    <!-- MODALS -->
+    <div id="import-modal" class="modal-overlay">
+        <div class="bg-slate-900 border border-white/10 p-8 rounded-2xl w-full max-w-2xl shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-white font-metamorphous uppercase">Smart Ingest</h2>
+                <button onclick="toggleImport(false)" class="text-slate-500 hover:text-white text-3xl">&times;</button>
+            </div>
+            <textarea id="import-text" class="h-96 bg-slate-950 border border-white/10 p-4 rounded-xl outline-none focus:border-cyan-500 text-sm font-mono custom-scrollbar mb-4" placeholder="Paste stat block text here..."></textarea>
+            <button onclick="processImport()" class="w-full bg-cyan-600 p-4 rounded-xl font-black uppercase tracking-widest hover:bg-cyan-500 text-slate-950 transition-all shadow-lg shadow-cyan-900/20">Analyze & Archive</button>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL (Implicitly expected by UI) -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="bg-slate-900 border border-white/10 p-8 rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white font-metamorphous uppercase">Settings</h2>
+                <button onclick="toggleSettings(false)" class="text-slate-500 hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">External Loot Tool URL</label>
+                    <input id="settings-loot-url" type="url" placeholder="https://...">
+                </div>
+                <button onclick="saveSettings()" class="w-full bg-cyan-600 p-3 rounded-xl font-black uppercase text-slate-950 mt-4">Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal-overlay">
+        <div class="bg-slate-900 border border-white/10 p-8 rounded-2xl w-full max-w-4xl h-[90vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
+                <h2 class="text-xl font-bold text-cyan-400 font-metamorphous uppercase">Full Record Editor</h2>
+                <button onclick="toggleEditor(false)" class="text-slate-500 hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar space-y-6 pr-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Name</label><input id="edit-name" type="text"></div>
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Type / Alignment</label><input id="edit-type" type="text"></div>
+                </div>
+                <div class="grid grid-cols-4 gap-4">
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">AC</label><input id="edit-ac" type="text"></div>
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">HP Formula</label><input id="edit-hp" type="text"></div>
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Speed</label><input id="edit-speed" type="text"></div>
+                    <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">CR</label><input id="edit-cr" type="text"></div>
+                </div>
+                <div class="p-4 bg-slate-950 rounded-xl border border-white/5">
+                    <!-- Stat Inputs (Fixed with dynamic generation in openEditor or static mapping) -->
+                    <div class="grid grid-cols-6 gap-3">
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">str</span><input id="edit-str" type="text" class="text-center text-sm"></div>
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">dex</span><input id="edit-dex" type="text" class="text-center text-sm"></div>
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">con</span><input id="edit-con" type="text" class="text-center text-sm"></div>
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">int</span><input id="edit-int" type="text" class="text-center text-sm"></div>
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">wis</span><input id="edit-wis" type="text" class="text-center text-sm"></div>
+                        <div><span class="text-[10px] font-bold text-slate-600 block text-center mb-1 uppercase">cha</span><input id="edit-cha" type="text" class="text-center text-sm"></div>
+                    </div>
+                </div>
+                <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Saving Throws</label><input id="edit-saves" type="text"></div>
+                <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Skills</label><input id="edit-skills" type="text"></div>
+                <div><label class="text-[10px] font-black text-slate-500 uppercase mb-1 block">Traits & Actions</label><textarea id="edit-raw" class="h-96"></textarea></div>
+                <div class="pt-6 border-t border-white/10 flex justify-between items-center">
+                    <button onclick="deleteCurrent()" class="px-6 py-2 bg-red-950/30 border border-red-900/50 text-red-500 text-[10px] font-black uppercase rounded-lg">Delete</button>
+                    <button onclick="saveEdits()" class="px-10 py-3 bg-cyan-600 rounded-xl font-black uppercase text-slate-950">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let bestiary = [];
+        let selectedId = null;
+        let encounter = [];
+        let currentTurnIndex = -1;
+        let config = { lootUrl: '' };
+
+        window.onload = () => {
+            bestiary = JSON.parse(localStorage.getItem('v10_bestiary') || '[]');
+            encounter = JSON.parse(localStorage.getItem('v10_encounter') || '[]');
+            config = JSON.parse(localStorage.getItem('v10_config') || '{"lootUrl":""}');
+            if (bestiary.length > 0) selectMonster(bestiary[0].id);
+            renderList();
+            renderInitiative();
+        };
+
+        function toggleImport(show) { document.getElementById('import-modal').style.display = show ? 'flex' : 'none'; }
+        function toggleEditor(show) { document.getElementById('edit-modal').style.display = show ? 'flex' : 'none'; }
+        function toggleSettings(show) { 
+            document.getElementById('settings-modal').style.display = show ? 'flex' : 'none'; 
+            if(show) document.getElementById('settings-loot-url').value = config.lootUrl || '';
+        }
+
+        function saveSettings() {
+            config.lootUrl = document.getElementById('settings-loot-url').value;
+            localStorage.setItem('v10_config', JSON.stringify(config));
+            toggleSettings(false);
+        }
+
+        function toggleInitiativePanel() {
+            const panel = document.getElementById('init-panel');
+            panel.classList.toggle('translate-x-full');
+        }
+
+        function renderList() {
+            const list = document.getElementById('monster-list');
+            list.innerHTML = "";
+            bestiary.sort((a,b) => a.name.localeCompare(b.name)).forEach(m => {
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-xl border cursor-pointer transition-all ${selectedId === m.id ? 'bg-cyan-500/10 border-cyan-500/50' : 'bg-white/5 border-transparent hover:bg-white/10'}`;
+                item.onclick = () => selectMonster(m.id);
+                item.innerHTML = `<div class="flex justify-between items-center"><span class="text-[9px] font-black uppercase text-slate-500">CR ${m.cr}</span></div><div class="font-bold truncate ${selectedId === m.id ? 'text-white' : 'text-slate-400'}">${m.name}</div>`;
+                list.appendChild(item);
+            });
+        }
+
+        function selectMonster(id) {
+            selectedId = id;
+            const m = bestiary.find(m => m.id === id);
+            if (!m) return;
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('current-name').innerText = m.name;
+            document.getElementById('current-cr').innerText = `CR ${m.cr}`;
+            
+            const container = document.getElementById('stat-block-container');
+            container.innerHTML = `
+                <div class="parchment p-10 font-serif-stat relative mb-20">
+                    <h1 class="text-4xl font-black italic uppercase text-red-900 mb-1">${m.name}</h1>
+                    <p class="italic text-slate-700 text-lg mb-4">${m.type}</p>
+                    <div class="stat-divider"></div>
+                    <div class="detail-line">Armor Class <span>${m.ac}</span></div>
+                    <div class="detail-line">Hit Points <span>${m.hp}</span></div>
+                    <div class="detail-line">Speed <span>${m.speed}</span></div>
+                    <div class="stat-divider"></div>
+                    <div class="grid grid-cols-6 gap-0 py-2 text-center text-red-900">
+                        ${['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(k => `<div><div class="font-black text-sm">${k}</div><div class="text-lg">${m.stats[k]}</div></div>`).join('')}
+                    </div>
+                    <div class="stat-divider"></div>
+                    ${m.saves ? `<div class="detail-line">Saving Throws <span>${m.saves}</span></div>` : ''}
+                    ${m.skills ? `<div class="detail-line">Skills <span>${m.skills}</span></div>` : ''}
+                    <div class="detail-line">Challenge <span>${m.cr}</span></div>
+                    <div class="stat-divider"></div>
+                    <div class="space-y-4 text-slate-800 text-lg mt-4">
+                        ${m.content.map(c => c.type === 'header' ? `<div class="section-header">${c.name}</div>` : `<div class="trait-block"><span class="trait-name">${c.name}.</span>${c.desc}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+            renderList();
+        }
+
+        // INITIATIVE LOGIC
+        function addToInitiative(type) {
+            const m = bestiary.find(x => x.id === selectedId);
+            const entry = {
+                id: Date.now() + Math.random(),
+                name: type === 'player' ? 'New Player' : (m ? m.name : 'Unknown Monster'),
+                hp: type === 'player' ? 100 : (m ? parseInt(m.hp) || 10 : 10),
+                maxHp: type === 'player' ? 100 : (m ? parseInt(m.hp) || 10 : 10),
+                ac: type === 'player' ? 10 : (m ? parseInt(m.ac) || 10 : 10),
+                init: 0,
+                isPlayer: type === 'player'
+            };
+            encounter.push(entry);
+            renderInitiative();
+            saveData();
+        }
+
+        function renderInitiative() {
+            const list = document.getElementById('init-list');
+            list.innerHTML = "";
+            encounter.forEach((ent, idx) => {
+                const card = document.createElement('div');
+                card.className = `initiative-card p-4 rounded-xl border border-white/5 flex flex-col gap-3 ${idx === currentTurnIndex ? 'active-turn' : ''} ${ent.isPlayer ? 'is-player' : ''}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <input type="text" value="${ent.name}" onchange="updateEnt(${ent.id}, 'name', this.value)" class="!bg-transparent !p-0 font-bold !border-none text-white focus:ring-0">
+                            <span class="text-[9px] font-black uppercase text-slate-500 block">AC: ${ent.ac}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-slate-500 font-bold uppercase">Init</span>
+                            <input type="number" value="${ent.init}" onchange="updateEnt(${ent.id}, 'init', this.value)" class="w-12 h-8 text-center !bg-slate-900 !p-0 !text-xs rounded">
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden">
+                            <div class="h-full bg-cyan-500 transition-all" style="width: ${ent.maxHp > 0 ? (ent.hp / ent.maxHp) * 100 : 0}%"></div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <input type="number" value="${ent.hp}" onchange="updateEnt(${ent.id}, 'hp', this.value)" class="w-14 h-8 text-center !bg-slate-900 !p-0 !text-xs rounded font-bold">
+                            <button onclick="removeEnt(${ent.id})" class="text-slate-600 hover:text-red-500 ml-2">&times;</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function updateEnt(id, key, val) {
+            const ent = encounter.find(x => x.id === id);
+            if (ent) {
+                ent[key] = key === 'name' ? val : parseInt(val);
+                if (key === 'init') sortInitiative();
+                else renderInitiative();
+                saveData();
+            }
+        }
+
+        function removeEnt(id) {
+            encounter = encounter.filter(x => x.id !== id);
+            renderInitiative();
+            saveData();
+        }
+
+        function clearInitiative() {
+            if(confirm("Wipe encounter?")) {
+                encounter = [];
+                currentTurnIndex = -1;
+                renderInitiative();
+                saveData();
+            }
+        }
+
+        function rollAllInitiative() {
+            encounter.forEach(ent => {
+                ent.init = Math.floor(Math.random() * 20) + 1;
+            });
+            sortInitiative();
+        }
+
+        function sortInitiative() {
+            encounter.sort((a,b) => b.init - a.init);
+            currentTurnIndex = 0;
+            renderInitiative();
+            saveData();
+        }
+
+        function nextTurn() {
+            if (encounter.length === 0) return;
+            currentTurnIndex = (currentTurnIndex + 1) % encounter.length;
+            renderInitiative();
+        }
+
+        function processImport() {
+            const raw = document.getElementById('import-text').value.trim();
+            if (!raw) return;
+            const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
+            const extract = (key, text) => {
+                const regex = new RegExp(`${key}\\s*(.+)$`, 'i');
+                const match = text.match(regex);
+                return match ? match[1].trim() : "";
+            };
+            let monster = {
+                id: 'm-' + Date.now(),
+                name: lines[0] || "Unknown",
+                type: lines[1] || "Medium creature",
+                ac: extract("Armor Class", raw) || "10",
+                hp: extract("Hit Points", raw) || "10 (3d6)",
+                speed: extract("Speed", raw) || "30 ft.",
+                cr: extract("Challenge", raw) || "1",
+                stats: { STR: "10 (+0)", DEX: "10 (+0)", CON: "10 (+0)", INT: "10 (+0)", WIS: "10 (+0)", CHA: "10 (+0)" },
+                content: []
+            };
+            const statMatch = raw.match(/STR\s*(\d+.*?)\s*DEX\s*(\d+.*?)\s*CON\s*(\d+.*?)\s*INT\s*(\d+.*?)\s*WIS\s*(\d+.*?)\s*CHA\s*(\d+.*)/i);
+            if (statMatch) {
+                ['STR','DEX','CON','INT','WIS','CHA'].forEach((s, i) => monster.stats[s] = statMatch[i+1].trim());
+            }
+            const chunks = raw.split(/\n\n+/);
+            chunks.forEach(chunk => {
+                const line = chunk.trim();
+                if (["ACTIONS", "LEGENDARY ACTIONS", "REACTIONS", "BONUS ACTIONS"].includes(line.toUpperCase())) {
+                    monster.content.push({ type: 'header', name: line.toUpperCase() });
+                } else {
+                    const dot = line.indexOf('.');
+                    if (dot > 0 && dot < 40) monster.content.push({ type: 'trait', name: line.substring(0, dot), desc: line.substring(dot+1).trim() });
+                }
+            });
+            bestiary.unshift(monster);
+            toggleImport(false);
+            selectMonster(monster.id);
+            document.getElementById('import-text').value = "";
+            saveData();
+        }
+
+        function openEditor() {
+            const m = bestiary.find(x => x.id === selectedId);
+            if (!m) return;
+            document.getElementById('edit-name').value = m.name;
+            document.getElementById('edit-type').value = m.type;
+            document.getElementById('edit-cr').value = m.cr;
+            document.getElementById('edit-ac').value = m.ac;
+            document.getElementById('edit-hp').value = m.hp;
+            document.getElementById('edit-speed').value = m.speed;
+            
+            // Map keys explicitly to ensure they exist in the UI
+            ['str','dex','con','int','wis','cha'].forEach(s => {
+                const el = document.getElementById(`edit-${s}`);
+                if(el) el.value = m.stats[s.toUpperCase()] || "10 (+0)";
+            });
+            
+            document.getElementById('edit-saves').value = m.saves || "";
+            document.getElementById('edit-skills').value = m.skills || "";
+            document.getElementById('edit-raw').value = m.content.map(c => c.type === 'header' ? c.name : `${c.name}. ${c.desc}`).join('\n\n');
+            toggleEditor(true);
+        }
+
+        function saveEdits() {
+            const m = bestiary.find(x => x.id === selectedId);
+            if(!m) return;
+            m.name = document.getElementById('edit-name').value;
+            m.type = document.getElementById('edit-type').value;
+            m.ac = document.getElementById('edit-ac').value;
+            m.hp = document.getElementById('edit-hp').value;
+            m.cr = document.getElementById('edit-cr').value;
+            m.speed = document.getElementById('edit-speed').value;
+            m.saves = document.getElementById('edit-saves').value;
+            m.skills = document.getElementById('edit-skills').value;
+            
+            ['str','dex','con','int','wis','cha'].forEach(s => {
+                m.stats[s.toUpperCase()] = document.getElementById(`edit-${s}`).value;
+            });
+            
+            m.content = document.getElementById('edit-raw').value.split('\n\n').filter(l => l.trim()).map(l => {
+                if (["ACTIONS", "LEGENDARY ACTIONS", "REACTIONS", "BONUS ACTIONS"].includes(l.toUpperCase())) return { type: 'header', name: l.toUpperCase() };
+                const i = l.indexOf('.');
+                return { type: 'trait', name: i === -1 ? l.trim() : l.substring(0, i).trim(), desc: i === -1 ? "" : l.substring(i+1).trim() };
+            });
+            saveData();
+            toggleEditor(false);
+            selectMonster(selectedId);
+        }
+
+        function saveData() {
+            localStorage.setItem('v10_bestiary', JSON.stringify(bestiary));
+            localStorage.setItem('v10_encounter', JSON.stringify(encounter));
+            renderList();
+        }
+
+        function deleteCurrent() {
+            if (confirm("Delete?")) {
+                bestiary = bestiary.filter(m => m.id !== selectedId);
+                saveData();
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
